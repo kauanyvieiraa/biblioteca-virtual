@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .page-title {
+        margin: 0;
+        font-weight: 800;
+        color: #1e293b;
+    }
+
+    .filter-card,
+    .table-card {
+        background: #fff;
+        border: 1px solid #e9edf3;
+        border-radius: 18px;
+        box-shadow: 0 8px 28px rgba(30, 41, 59, 0.07);
+    }
+
+    .filter-card {
+        padding: 20px;
+        margin-bottom: 22px;
+    }
+
+    .table-card {
+        overflow: hidden;
+    }
+
+    .reader-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        background: #ede9fe;
+        color: #6d28d9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 18px;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .status-active {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .status-inactive {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .table> :not(caption)>*>* {
+        padding: 15px 18px;
+        vertical-align: middle;
+    }
+
+    .empty-state {
+        padding: 55px 20px;
+        text-align: center;
+        color: #64748b;
+    }
+
+    @media (max-width: 768px) {
+        .page-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Leitores</h1>
+        <p class="text-muted mb-0">
+            Cadastre, edite, pesquise e ative ou desative leitores.
+        </p>
+    </div>
+
+    <a href="{% url 'leitor_novo' %}" class="btn btn-primary">
+        <i class="bi bi-person-plus me-1"></i>
+        Novo leitor
+    </a>
+</div>
+
+<div class="filter-card">
+    <form method="get" class="row g-3 align-items-end">
+
+        <div class="col-md-7">
+            <label for="pesquisa-leitor" class="form-label">
+                Pesquisar
+            </label>
+
+            <input id="pesquisa-leitor" type="text" name="q" value="{{ q }}" class="form-control"
+                placeholder="Nome, usuário ou e-mail">
+        </div>
+
+        <div class="col-md-3">
+            <label for="situacao-leitor" class="form-label">
+                Situação
+            </label>
+
+            <select id="situacao-leitor" name="situacao" class="form-select">
+                <option value="">Todos</option>
+                <option value="ativo">Ativos</option>
+                <option value="inativo">Inativos</option>
+            </select>
+        </div>
+
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-search me-1"></i>
+                Filtrar
+            </button>
+        </div>
+
+    </form>
+</div>
+
+<div class="table-card">
+    <div class="table-responsive">
+
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Leitor</th>
+                    <th>Usuário</th>
+                    <th>E-mail</th>
+                    <th>Status</th>
+                    <th class="text-end">Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for leitor in leitores %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="reader-avatar">
+                                {{ leitor.username|first|upper }}
+                            </div>
+
+                            <div>
+                                <strong>
+                                    {% if leitor.first_name %}
+                                    {{ leitor.first_name }} {{ leitor.last_name }}
+                                    {% else %}
+                                    {{ leitor.username }}
+                                    {% endif %}
+                                </strong>
+
+                                <small class="d-block text-muted">
+                                    Cadastrado em
+                                    {{ leitor.date_joined|date:"d/m/Y" }}
+                                </small>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td>{{ leitor.username }}</td>
+
+                    <td>
+                        {% if leitor.email %}
+                        {{ leitor.email }}
+                        {% else %}
+                        Não informado
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if leitor.is_active %}
+                        <span class="status-badge status-active">
+                            <i class="bi bi-check-circle"></i>
+                            Ativo
+                        </span>
+                        {% else %}
+                        <span class="status-badge status-inactive">
+                            <i class="bi bi-x-circle"></i>
+                            Inativo
+                        </span>
+                        {% endif %}
+                    </td>
+
+                    <td class="text-end">
+                        <a href="{% url 'leitor_editar' leitor.pk %}" class="btn btn-sm btn-outline-primary"
+                            title="Editar">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+
+                        <form method="post" action="{% url 'leitor_status' leitor.pk %}" class="d-inline">
+                            {% csrf_token %}
+
+                            {% if leitor.is_active %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Desativar">
+                                <i class="bi bi-person-x"></i>
+                            </button>
+                            {% else %}
+                            <button type="submit" class="btn btn-sm btn-outline-success" title="Ativar">
+                                <i class="bi bi-person-check"></i>
+                            </button>
+                            {% endif %}
+                        </form>
+                    </td>
+                </tr>
+
+                {% empty %}
+                <tr>
+                    <td colspan="5">
+                        <div class="empty-state">
+                            <i class="bi bi-people fs-1 d-block mb-3"></i>
+                            Nenhum leitor encontrado.
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+</div>
+
+{% endblock %}
